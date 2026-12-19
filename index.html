@@ -2607,7 +2607,7 @@ var qrcode = function() {
 </script>
 <script>"use strict";
 /* ───────── 基本設定 ───────── */
-const NB = niimbluelib;
+const NB = niimbluelib, VER = "2026.12.19.2207";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -3380,7 +3380,7 @@ function drawer(k, force) {
   const head = t => `<header><h2>${t}</h2><button class="ic" data-x aria-label="關閉">${ic("x")}</button></header>`, st = $(".body", el)?.scrollTop || 0;
   if (k === "icons") el.innerHTML = head("圖案") + `<div class="body"><div class="grid">${Object.entries(SYM).map(([n, s]) => `<button data-icon="${n}" title="${s[0]}" aria-label="${s[0]}"><svg viewBox="0 0 256 256"><path d="${s[1]}"/></svg></button>`).join("")}</div></div>`;
   if (k === "templates") { el.innerHTML = head("範本") + `<div class="body"><p class="hint">套用後會取代目前標籤的內容，可以按復原。</p><div class="cards"></div></div>`; const box = $(".cards", el); TPL.forEach(([n, f], i) => { const b = document.createElement("button"); b.className = "card"; b.dataset.tpl = i; b.innerHTML = `<span class="thumb"></span><span class="cap"><span>${n}</span></span>`; const d = { ...doc, list: {}, objs: f(doc) }; parsed.k = null; $(".thumb", b).append(bitmap(d, envFor(d, 0))); box.append(b); }); parsed.k = null; }
-  if (k === "docs") { const all = [...mem.docs.values()].sort((a, b) => b.t - a.t); el.innerHTML = head("我的標籤") + `<div class="body"><div class="row"><button class="btn solid" style="flex:1" data-new>${ic("plus")}新標籤</button><button class="btn" data-imp>匯入</button></div><div class="cards">${all.map(d => `<div class="cardwrap"><button class="card${d.id === doc.id ? " cur" : ""}" data-doc="${d.id}"><span class="thumb"><img alt="" src="${d.thumb}"></span><span class="cap"><span>${esc(d.name)}</span><span>${PRN[d.printer].name}，${d.w}×${d.h}</span></span></button><div class="acts"><button class="ic" data-dupdoc="${d.id}" title="複製一份" aria-label="複製「${esc(d.name)}」">${ic("copy")}</button><button class="ic" data-deldoc="${d.id}" title="刪除" aria-label="刪除「${esc(d.name)}」">${ic("trash")}</button></div></div>`).join("")}</div><div class="row"><button class="btn" style="flex:1" data-png>存成圖片</button><button class="btn" style="flex:1" data-exp>匯出檔案</button></div><p class="hint">標籤只存在這台${DEV}的瀏覽器裡。要搬到別台裝置，請匯出檔案再匯入，你加入的字體會一起帶過去。</p>${drawer.inst ? `<button class="btn solid wide" data-inst>${ic("download-simple")}加到主畫面</button>` : ""}</div>`; }
+  if (k === "docs") { const all = [...mem.docs.values()].sort((a, b) => b.t - a.t); el.innerHTML = head("我的標籤") + `<div class="body"><div class="row"><button class="btn solid" style="flex:1" data-new>${ic("plus")}新標籤</button><button class="btn" data-imp>匯入</button></div><div class="cards">${all.map(d => `<div class="cardwrap"><button class="card${d.id === doc.id ? " cur" : ""}" data-doc="${d.id}"><span class="thumb"><img alt="" src="${d.thumb}"></span><span class="cap"><span>${esc(d.name)}</span><span>${PRN[d.printer].name}，${d.w}×${d.h}</span></span></button><div class="acts"><button class="ic" data-dupdoc="${d.id}" title="複製一份" aria-label="複製「${esc(d.name)}」">${ic("copy")}</button><button class="ic" data-deldoc="${d.id}" title="刪除" aria-label="刪除「${esc(d.name)}」">${ic("trash")}</button></div></div>`).join("")}</div><div class="row"><button class="btn" style="flex:1" data-png>存成圖片</button><button class="btn" style="flex:1" data-exp>匯出檔案</button></div><p class="hint">標籤只存在這台${DEV}的瀏覽器裡。要搬到別台裝置，請匯出檔案再匯入，你加入的字體會一起帶過去。</p><p class="hint">版本 ${VER}</p>${drawer.inst ? `<button class="btn solid wide" data-inst>${ic("download-simple")}加到主畫面</button>` : ""}</div>`; }
   if (k === "list") {
     const L = doc.list, R = rowsOf(doc); el.innerHTML = head("名單") + `<div class="body"><p class="hint">一行印一張。可以直接從 Excel 或 Google 試算表複製貼上，有多欄也行。</p>
     <textarea class="t" id="rows" rows="11" spellcheck="false" aria-label="名單內容" placeholder="王小明&#10;陳美玲&#10;林志豪">${esc(L.rows)}</textarea>
@@ -3449,13 +3449,34 @@ $("#pop").addEventListener("click", async e => {
 $("#pop").addEventListener("change", e => { const t = e.target, k = openPop.printer; if (t.dataset.off) { const o = pref.off[k] ||= { x: 0, y: 0 }; o[t.dataset.off] = clamp(+t.value || 0, -5, 5); pref.save(); } if (t.dataset.chk === "flip") { pref.flip[k] = t.checked; pref.save(); } });
 
 /* ───────── 藍牙連線 ───────── */
-const conn = {}, canBT = typeof navigator.bluetooth?.requestDevice === "function", canUSB = typeof navigator.serial?.requestPort === "function";
+const conn = {}, canBT = typeof navigator.bluetooth?.requestDevice === "function", webUSB = ANDROID && typeof navigator.usb?.requestDevice === "function", canUSB = webUSB || typeof navigator.serial?.requestPort === "function";
+/* 安卓的 Chrome 不會在序列埠清單列出 USB 裝置，所以直接用 WebUSB 和印表機的 CDC 序列介面溝通，
+   對外長得和電腦的序列埠一樣，後面的列印程式完全共用。 */
+class UsbPort {
+  constructor(d) { this.d = d; this.on = {}; this.gone = e => { if (e.device === d) { this.closed = true; (this.on.disconnect || []).forEach(f => f(e)); } }; }
+  static async request() { return new UsbPort(await navigator.usb.requestDevice({ filters: [] })); }
+  addEventListener(t, f) { (this.on[t] ||= []).push(f); }
+  getInfo() { return { usbVendorId: this.d.vendorId, usbProductId: this.d.productId }; }
+  get code() { const h = n => n.toString(16).padStart(4, "0"); return `${h(this.d.vendorId)}:${h(this.d.productId)}，介面 ${(this.d.configuration?.interfaces || []).map(i => i.alternates[0].interfaceClass).join("/") || "無"}`; }
+  async open({ baudRate }) {
+    const d = this.d; await d.open(); if (!d.configuration) await d.selectConfiguration(d.configurations[0]?.configurationValue ?? 1);
+    let data, alt, ctl; for (const i of d.configuration.interfaces) for (const a of i.alternates) { const dir = x => a.endpoints.find(e => e.type === "bulk" && e.direction === x); if (a.interfaceClass === 2 && ctl === undefined) ctl = i.interfaceNumber; if (a.interfaceClass === 10 && dir("in") && dir("out") && !data) { data = i.interfaceNumber; alt = a; this.in = dir("in"); this.out = dir("out"); this.has = true; } }
+    if (!this.has) { const c = this.code; await d.close().catch(() => { }); throw Object.assign(new Error("not cdc"), { unsupported: c }); }
+    if (ctl !== undefined && ctl !== data) await d.claimInterface(ctl); await d.claimInterface(data); if (alt.alternateSetting) await d.selectAlternateInterface(data, alt.alternateSetting);
+    const set = (request, value, b) => d.controlTransferOut({ requestType: "class", recipient: "interface", request, value, index: ctl ?? data }, b).catch(() => { }), b = new DataView(new ArrayBuffer(7)); b.setUint32(0, baudRate, true); b.setUint8(6, 8);
+    await set(0x20, 0, b.buffer); await set(0x22, 3);
+    const me = this; me.closed = false; navigator.usb.addEventListener("disconnect", me.gone);
+    me.readable = new ReadableStream({ async pull(c) { while (!me.closed) { try { const r = await d.transferIn(me.in.endpointNumber, Math.max(512, me.in.packetSize)); if (r.status === "stall") { await d.clearHalt("in", me.in.endpointNumber); continue; } if (r.data?.byteLength) return c.enqueue(new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength)); } catch (e) { if (me.closed) break; return c.error(e); } } try { c.close(); } catch { } } }, { highWaterMark: 0 });
+    me.writable = new WritableStream({ async write(x) { const r = await d.transferOut(me.out.endpointNumber, x); if (r.status === "stall") await d.clearHalt("out", me.out.endpointNumber); } });
+  }
+  async close() { this.closed = true; navigator.usb.removeEventListener("disconnect", this.gone); await this.d.close().catch(() => { }); }
+}
 const viaOf = k => !canBT && canUSB ? "usb" : canUSB && pref.via[k] === "usb" ? "usb" : "bt";
 /* 有線：印表機接上 USB 後會變成一個序列埠 */
 async function pickUSB(p) {
-  let port; try { port = await navigator.serial.requestPort(); } catch (e) { if (e.name === "NotFoundError") throw { quiet: true }; throw e; }
+  let port; try { port = await (webUSB ? UsbPort.request() : navigator.serial.requestPort()); } catch (e) { if (e.name === "NotFoundError") throw { quiet: true }; throw e; }
   const client = new NB.NiimbotSerialClient();
-  return { client, name: `${p.name}（USB）`, open: () => client.connect({ authorizedPort: port }), drop: () => client.disconnect().catch(() => { }), fail: e => /open|busy|in use|access/i.test(e?.message || "") || e?.name === "NetworkError" || e?.name === "InvalidStateError"
+  return { client, name: `${p.name}（USB）`, open: () => client.connect({ authorizedPort: port }), drop: () => client.disconnect().catch(() => { }), fail: e => e?.unsupported ? ["平板認不出這個 USB 裝置", `請改用藍牙。如果想讓我修改，請把這串代碼告訴我：${e.unsupported}`] : webUSB && /open|claim|busy|access/i.test(e?.message || "") ? ["平板打不開 USB 連線", "請關掉精臣 App，拔掉線再插上。平板詢問是否允許 Chrome 使用 USB 裝置時，請按「允許」，然後重試。"] : webUSB ? ["印表機沒有回應", `請確認 ${p.name} 已開機，拔掉線再插上後重試。裝置代碼：${port.code}`] : /open|busy|in use|access/i.test(e?.message || "") || e?.name === "NetworkError" || e?.name === "InvalidStateError"
     ? ["USB 連接埠打不開", "可能有其他程式正在用這台印表機。請關掉精臣的電腦版軟體和其他標籤桌分頁，拔掉 USB 線再插上，然後重試。"]
     : ["這個連接埠沒有回應", `請確認 ${p.name} 已開機，並在清單選對連接埠。拔掉 USB 線時會消失的那一個，就是印表機。`] };
 }
@@ -3487,7 +3508,7 @@ function printers() {
 $("#printers").addEventListener("click", e => { const b = e.target.closest("[data-prn]"); if (!b) return; const k = b.dataset.prn; if (k !== doc.printer) { closePop(); return switchTo(k); } openPop.kind === "prn" ? closePop() : printerPop(b, k); });
 function printerPop(at, k) {
   const p = PRN[k], c = conn[k], on = c?.state === "on", i = c?.info || {}, o = pref.off[k] || { x: 0, y: 0 }, m = pref.task[k] || p.task; at = $(`[data-prn="${k}"]`) || at;
-  openPop(at, `<div class="pad"><h2>${esc(on ? c.name || p.name : p.name)}</h2>${on ? `<dl class="info">${i.batteryPercents ? `<dt>電量</dt><dd>${i.batteryPercents}%</dd>` : ""}${c.left != null ? `<dt>標籤約剩</dt><dd>${c.left} 張</dd>` : ""}<dt>解析度</dt><dd>${p.dpi} dpi</dd>${i.softwareVersion ? `<dt>韌體</dt><dd>${esc(i.softwareVersion)}</dd>` : ""}</dl>${c.paper && (c.paper[0] !== doc.w || c.paper[1] !== doc.h) ? `<button class="btn wide" data-act="usesize">改用裝著的 ${c.paper[0]} × ${c.paper[1]} mm 標籤</button>` : ""}<button class="btn wide" data-act="disc">中斷連接</button>` : `${canBT ? `<button class="btn ${viaOf(k) === "bt" ? "solid " : ""}wide" data-act="conn">${ic("bluetooth")}用藍牙連接</button><p class="hint">先打開印表機電源，並中斷它和手機或其他裝置的連線。在瀏覽器的清單選「${p.prefix}」開頭的裝置。${ANDROID ? "清單是空的時候，請打開平板的「定位」，並允許 Chrome 使用「鄰近裝置」。" : ""}</p>` : ""}${canUSB ? `<button class="btn ${viaOf(k) === "usb" ? "solid " : ""}wide" data-act="usb">${ic("usb")}用 USB 線連接</button><p class="hint">先接上線並打開印表機電源，再從清單選印表機的連接埠。清單是空的時候，請換一條能傳資料的 USB 線。</p>` : ""}`}
+  openPop(at, `<div class="pad"><h2>${esc(on ? c.name || p.name : p.name)}</h2>${on ? `<dl class="info">${i.batteryPercents ? `<dt>電量</dt><dd>${i.batteryPercents}%</dd>` : ""}${c.left != null ? `<dt>標籤約剩</dt><dd>${c.left} 張</dd>` : ""}<dt>解析度</dt><dd>${p.dpi} dpi</dd>${i.softwareVersion ? `<dt>韌體</dt><dd>${esc(i.softwareVersion)}</dd>` : ""}</dl>${c.paper && (c.paper[0] !== doc.w || c.paper[1] !== doc.h) ? `<button class="btn wide" data-act="usesize">改用裝著的 ${c.paper[0]} × ${c.paper[1]} mm 標籤</button>` : ""}<button class="btn wide" data-act="disc">中斷連接</button>` : `${canBT ? `<button class="btn ${viaOf(k) === "bt" ? "solid " : ""}wide" data-act="conn">${ic("bluetooth")}用藍牙連接</button><p class="hint">先打開印表機電源，並中斷它和手機或其他裝置的連線。在瀏覽器的清單選「${p.prefix}」開頭的裝置。${ANDROID ? "清單是空的時候，請打開平板的「定位」，並允許 Chrome 使用「鄰近裝置」。" : ""}</p>` : ""}${canUSB ? `<button class="btn ${viaOf(k) === "usb" ? "solid " : ""}wide" data-act="usb">${ic("usb")}用 USB 線連接</button><p class="hint">${webUSB ? "先打開印表機電源，再接上線，從清單選印表機並允許使用。清單是空的時候，請換一條能傳資料的線，或在平板端加上 OTG 轉接頭。" : "先接上線並打開印表機電源，再從清單選印表機的連接埠。清單是空的時候，請換一條能傳資料的 USB 線。"}</p>` : ""}`}
   <details ${on ? "" : ""}><summary>印歪或印不出來時</summary><div class="f"><span>列印模式</span><div class="seg">${p.tasks.map((t, j) => `<button data-mode="${t}" aria-pressed="${t === m}">${j ? "相容" : "標準"}（${t}）</button>`).join("")}</div><p class="hint">印到一半停住，或只印一張就不動時，換另一個模式。</p></div>
   <div class="row" style="margin-top:12px"><label class="f"><span>往右移 mm</span><input type="number" step="0.1" min="-5" max="5" data-off="x" value="${o.x}"></label><label class="f"><span>往下移 mm</span><input type="number" step="0.1" min="-5" max="5" data-off="y" value="${o.y}"></label></div>
   <div style="margin:12px 0">${tog("flip", "上下顛倒列印", pref.flip[k])}</div><button class="btn wide" data-act="test" ${on ? "" : "disabled"}>印一張校正頁</button></details></div>`); openPop.kind = "prn"; openPop.printer = k;
