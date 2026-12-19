@@ -1,0 +1,2 @@
+{ "name": "標籤桌", "short_name": "標籤桌", "description": "用藍牙列印 N1 與 B1 Pro 標籤", "lang": "zh-Hant", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "any", "background_color": "#14665a", "theme_color": "#ffffff",
+  "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }, { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }] }
